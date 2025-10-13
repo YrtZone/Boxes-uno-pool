@@ -3,10 +3,9 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.Events;
-using UnityEngine.SceneManagement;
 
 // =====================================================
-// PLAYER CONTROLLER UNIFICADO (MOVIMENTO + VIDA + ITENS + OVOS)
+// PLAYER CONTROLLER (VERSÃO FINAL CORRIGIDA)
 // =====================================================
 [RequireComponent(typeof(SpriteRenderer))]
 [RequireComponent(typeof(Rigidbody2D))]
@@ -18,30 +17,35 @@ public class PlayerController : MonoBehaviour
     #endregion
 
     #region Configurações de Movimento
-    [Header("⚙️ Movimento")]
+    [Header("Movimento")]
     [SerializeField] private float baseSpeed = 3f;
     [SerializeField] private float runMultiplier = 1.67f;
     [SerializeField] private float acceleration = 10f;
     [SerializeField] private float deceleration = 10f;
     #endregion
 
-    #region Vida
-    [Header("❤️ Vida")]
-    [SerializeField] private float vidaMaxima = 100f;
-    private float vidaAtual;
+    #region Vida e Renascimento
+    [Header("Vida e Renascimento")]
+    [SerializeField] private int vidaMaxima = 6;
+    [SerializeField] private Transform pontoDeRespawn; // Arraste o objeto que marca o local de renascimento aqui
+    [SerializeField] private float tempoParaRenascer = 2f; // Tempo que fica 'morto' antes de renascer
+    private int vidaAtual;
     private bool invulneravel = false;
     [SerializeField] private float tempoInvulneravel = 1f;
     #endregion
 
     #region UI
-    [Header("📊 Interface")]
-    [SerializeField] private Slider barraVida;
-    [SerializeField] private Text textoVida;
-    [SerializeField] private GameObject painelGameOver;
+    [Header("Interface")]
+    [SerializeField] private Sprite fullHeartSprite;
+    [SerializeField] private Sprite halfHeartSprite;
+    [SerializeField] private Sprite emptyHeartSprite;
+    [SerializeField] private List<Image> heartImages;
+    [SerializeField] private GameObject damageTextPrefab;
+    [SerializeField] private Transform damageTextSpawnPoint;
     #endregion
 
     #region Sistema de Itens / Ovos
-    [Header("🥚 Sistema de Itens e Ovos")]
+    [Header("Sistema de Itens e Ovos")]
     [SerializeField] private float distanciaMaximaPegar = 2f;
     [SerializeField] private Transform pontoPegada;
     [SerializeField] private float forcaSoltar = 5f;
@@ -54,6 +58,12 @@ public class PlayerController : MonoBehaviour
     private ItemPickup itemAtual = null;
     private bool estaCarregandoItem = false;
     private float velocidadeModificador = 1f;
+
+    // ======> ALTERAÇÕES FEITAS AQUI PARA CORRIGIR O ERRO <======
+    // Permite que outros scripts (como a Galinha) leiam qual item o jogador está carregando
+    public ItemPickup CurrentItem => itemAtual;
+    // Permite que outros scripts verifiquem se o jogador está carregando um item
+    public bool IsCarryingItem => estaCarregandoItem;
     #endregion
 
     #region Componentes Internos
@@ -76,16 +86,8 @@ public class PlayerController : MonoBehaviour
     #region Inicialização
     private void Awake()
     {
-        if (Instance == null)
-        {
-            Instance = this;
-            DontDestroyOnLoad(gameObject);
-        }
-        else if (Instance != this)
-        {
-            Destroy(gameObject);
-            return;
-        }
+        if (Instance == null) { Instance = this; }
+        else if (Instance != this) { Destroy(gameObject); return; }
 
         rb = GetComponent<Rigidbody2D>();
         anim = GetComponent<Animator>();
@@ -112,7 +114,6 @@ public class PlayerController : MonoBehaviour
     private void Update()
     {
         if (!EstaVivo) return;
-
         LerInput();
         ProcessarInputMovimento();
         ProcessarInputItem();
@@ -127,193 +128,90 @@ public class PlayerController : MonoBehaviour
     #endregion
 
     #region Movimento
-    private void LerInput()
-    {
-        inputMovimento.x = Input.GetAxisRaw("Horizontal");
-        inputMovimento.y = Input.GetAxisRaw("Vertical");
-        inputMovimento.Normalize();
-        estaCorrendo = Input.GetKey(KeyCode.LeftShift);
-    }
-
-    private void ProcessarInputMovimento()
-    {
-        float velocidadeAlvo = baseSpeed * (estaCorrendo ? runMultiplier : 1f) * velocidadeModificador;
-        Vector2 velocidadeDesejada = inputMovimento * velocidadeAlvo;
-        float suavizar = inputMovimento.magnitude > 0.01f ? acceleration : deceleration;
-        velocidadeAtual = Vector2.Lerp(velocidadeAtual, velocidadeDesejada, suavizar * Time.deltaTime);
-    }
-
-    private void MoverPlayer()
-    {
-        rb.MovePosition(rb.position + velocidadeAtual * Time.fixedDeltaTime);
-    }
-
-    private void AtualizarAnimacoes()
-    {
-        if (!anim) return;
-        anim.SetFloat("Horizontal", inputMovimento.x);
-        anim.SetFloat("Vertical", inputMovimento.y);
-        anim.SetFloat("Speed", velocidadeAtual.magnitude);
-        anim.SetBool("CarregandoItem", estaCarregandoItem);
-        anim.SetBool("EstaCorrendo", estaCorrendo);
-    }
+    private void LerInput() { inputMovimento.x = Input.GetAxisRaw("Horizontal"); inputMovimento.y = Input.GetAxisRaw("Vertical"); inputMovimento.Normalize(); estaCorrendo = Input.GetKey(KeyCode.LeftShift); }
+    private void ProcessarInputMovimento() { float velocidadeAlvo = baseSpeed * (estaCorrendo ? runMultiplier : 1f) * velocidadeModificador; Vector2 velocidadeDesejada = inputMovimento * velocidadeAlvo; float suavizar = inputMovimento.magnitude > 0.01f ? acceleration : deceleration; velocidadeAtual = Vector2.Lerp(velocidadeAtual, velocidadeDesejada, suavizar * Time.deltaTime); }
+    private void MoverPlayer() { rb.MovePosition(rb.position + velocidadeAtual * Time.fixedDeltaTime); }
+    private void AtualizarAnimacoes() { if (!anim) return; anim.SetFloat("Horizontal", inputMovimento.x); anim.SetFloat("Vertical", inputMovimento.y); anim.SetFloat("Speed", velocidadeAtual.magnitude); anim.SetBool("CarregandoItem", estaCarregandoItem); anim.SetBool("EstaCorrendo", estaCorrendo); }
     #endregion
 
     #region Sistema de Itens e Ovos
-    private void ProcessarInputItem()
-    {
-        if (Input.GetKeyDown(teclaPegarSoltar))
-        {
-            if (estaCarregandoItem)
-                SoltarItem();
-            else
-                TentarPegarItem();
-        }
-    }
-
-    private void TentarPegarItem()
-    {
-        Collider2D[] colliders = Physics2D.OverlapCircleAll(transform.position, distanciaMaximaPegar, layerItens);
-        float menorDistancia = float.MaxValue;
-        ItemPickup itemMaisProximo = null;
-
-        foreach (var col in colliders)
-        {
-            if (col.CompareTag(tagDosItens))
-            {
-                float dist = Vector2.Distance(transform.position, col.transform.position);
-                if (dist < menorDistancia)
-                {
-                    menorDistancia = dist;
-                    itemMaisProximo = col.GetComponent<ItemPickup>();
-                }
-            }
-        }
-
-        if (itemMaisProximo != null)
-            PegarItem(itemMaisProximo);
-    }
-
-    private void PegarItem(ItemPickup item)
-    {
-        if (item == null) return;
-
-        itemAtual = item;
-        estaCarregandoItem = true;
-        velocidadeModificador = item.GetModificadorVelocidade();
-
-        item.SerPego(pontoPegada);
-
-        DontDestroyOnLoad(item.gameObject);
-    }
-
-    private void SoltarItem()
-    {
-        if (itemAtual == null) return;
-
-        // 1. PRIMEIRO, SEMPRE soltamos o item do jogador.
-        // Isso executa transform.SetParent(null) e o item se torna um objeto raiz.
-        itemAtual.Soltar();
-
-        // 2. SEGUNDO, decidimos o que fazer com o item agora que ele é um objeto raiz.
-        if (!string.IsNullOrEmpty(itemAtual.uniqueId) && GameStateManager.Instance != null)
-        {
-            // Se o item for "especial" (tem ID), apenas atualizamos seu estado no gerenciador.
-            GameStateManager.Instance.UpdateItemScene(itemAtual.uniqueId, SceneManager.GetActiveScene().name);
-        }
-        else
-        {
-            // Se o item for "comum" (sem ID), nós o movemos para a cena atual.
-            // Isso remove sua persistência (o DontDestroyOnLoad) e previne o erro.
-            SceneManager.MoveGameObjectToScene(itemAtual.gameObject, SceneManager.GetActiveScene());
-        }
-
-        // 3. TERCEIRO, aplicamos a força de arremesso.
-        Vector2 direcao = (inputMovimento.magnitude > 0.01f ? inputMovimento : Vector2.right).normalized;
-        Rigidbody2D rbItem = itemAtual.GetComponent<Rigidbody2D>();
-        if (rbItem != null)
-        {
-            rbItem.AddForce(direcao * forcaSoltar, ForceMode2D.Impulse);
-        }
-
-        // 4. QUARTO, limpamos as variáveis de estado do jogador.
-        itemAtual = null;
-        estaCarregandoItem = false;
-        velocidadeModificador = 1f;
-    }
+    private void ProcessarInputItem() { if (Input.GetKeyDown(teclaPegarSoltar)) { if (estaCarregandoItem) SoltarItem(); else TentarPegarItem(); } }
+    private void TentarPegarItem() { Collider2D[] colliders = Physics2D.OverlapCircleAll(transform.position, distanciaMaximaPegar, layerItens); float menorDistancia = float.MaxValue; ItemPickup itemMaisProximo = null; foreach (var col in colliders) { if (col.CompareTag(tagDosItens)) { float dist = Vector2.Distance(transform.position, col.transform.position); if (dist < menorDistancia) { menorDistancia = dist; itemMaisProximo = col.GetComponent<ItemPickup>(); } } } if (itemMaisProximo != null) PegarItem(itemMaisProximo); }
+    private void PegarItem(ItemPickup item) { if (item == null) return; itemAtual = item; estaCarregandoItem = true; velocidadeModificador = item.GetModificadorVelocidade(); item.SerPego(pontoPegada); }
+    private void SoltarItem() { if (itemAtual == null) return; itemAtual.Soltar(); Vector2 direcao = (inputMovimento.magnitude > 0.01f ? inputMovimento : Vector2.right).normalized; Rigidbody2D rbItem = itemAtual.GetComponent<Rigidbody2D>(); if (rbItem != null) { rbItem.AddForce(direcao * forcaSoltar, ForceMode2D.Impulse); } itemAtual = null; estaCarregandoItem = false; velocidadeModificador = 1f; }
+    // A função IsCarryingItem() foi removida e substituída pela propriedade pública acima
     #endregion
 
-    #region Vida
-    public void ReceberDano(float dano)
+    #region Vida e Renascimento
+    public void ReceberDano(int dano)
     {
         if (!EstaVivo || invulneravel) return;
-
         vidaAtual = Mathf.Max(0, vidaAtual - dano);
         AtualizarUIVida();
-        OnVidaMudou?.Invoke(vidaAtual / vidaMaxima);
-
-        if (vidaAtual <= 0)
-            Morrer();
-        else
-            StartCoroutine(PeriodoInvulneravel());
+        OnVidaMudou?.Invoke((float)vidaAtual / vidaMaxima);
+        if (vidaAtual <= 0) Morrer();
+        else StartCoroutine(PeriodoInvulneravel());
     }
 
-    public void Curar(float quantia)
-    {
-        if (!EstaVivo) return;
-        vidaAtual = Mathf.Min(vidaMaxima, vidaAtual + quantia);
-        AtualizarUIVida();
-        OnVidaMudou?.Invoke(vidaAtual / vidaMaxima);
-    }
-
-    private IEnumerator PeriodoInvulneravel()
-    {
-        invulneravel = true;
-        yield return new WaitForSeconds(tempoInvulneravel);
-        invulneravel = false;
-    }
+    private IEnumerator PeriodoInvulneravel() { invulneravel = true; yield return new WaitForSeconds(tempoInvulneravel); invulneravel = false; }
 
     private void Morrer()
     {
+        if (!EstaVivo) return;
         EstaVivo = false;
         velocidadeAtual = Vector2.zero;
-        anim.SetTrigger("Morrer");
-        painelGameOver?.SetActive(true);
+        rb.velocity = Vector2.zero;
+        if (anim != null) anim.SetTrigger("Morrer");
         OnPlayerMorreu?.Invoke();
+        StartCoroutine(ProcessoDeRenascimento());
+    }
+
+    private IEnumerator ProcessoDeRenascimento()
+    {
+        yield return new WaitForSeconds(tempoParaRenascer);
+        if (pontoDeRespawn != null) { transform.position = pontoDeRespawn.position; }
+        else { }
+        Reviver();
     }
 
     public void Reviver()
     {
         EstaVivo = true;
         vidaAtual = vidaMaxima;
-        painelGameOver?.SetActive(false);
-        anim.SetTrigger("Reviver");
+        if (anim != null) anim.SetTrigger("Reviver");
         OnPlayerReviveu?.Invoke();
         AtualizarUIVida();
     }
 
     private void AtualizarUIVida()
     {
-        if (barraVida != null)
-            barraVida.value = vidaAtual / vidaMaxima;
-        if (textoVida != null)
-            textoVida.text = $"{vidaAtual:F0}/{vidaMaxima:F0}";
+        if (heartImages == null || heartImages.Count == 0) return;
+        for (int i = 0; i < heartImages.Count; i++)
+        {
+            int heartValue = (i + 1) * 2;
+            if (vidaAtual >= heartValue) { heartImages[i].sprite = fullHeartSprite; }
+            else if (vidaAtual == heartValue - 1) { heartImages[i].sprite = halfHeartSprite; }
+            else { heartImages[i].sprite = emptyHeartSprite; }
+        }
+    }
+
+    private void ShowDamageText(int damage)
+    {
+        if (damageTextPrefab != null && damageTextSpawnPoint != null)
+        {
+            GameObject damageTextInstance = Instantiate(damageTextPrefab, damageTextSpawnPoint.position, Quaternion.identity, damageTextSpawnPoint);
+            var textComponent = damageTextInstance.GetComponentInChildren<TMPro.TextMeshProUGUI>();
+            if (textComponent != null) { textComponent.text = damage.ToString(); }
+            Destroy(damageTextInstance, 1f);
+        }
     }
     #endregion
 
     #region Gizmos
     private void OnDrawGizmosSelected()
     {
-        if (mostrarRaioAlcance)
-        {
-            Gizmos.color = corRaioAlcance;
-            Gizmos.DrawWireSphere(transform.position, distanciaMaximaPegar);
-        }
-        if (pontoPegada != null)
-        {
-            Gizmos.color = Color.yellow;
-            Gizmos.DrawWireSphere(pontoPegada.position, 0.2f);
-        }
+        if (mostrarRaioAlcance) { Gizmos.color = corRaioAlcance; Gizmos.DrawWireSphere(transform.position, distanciaMaximaPegar); }
+        if (pontoPegada != null) { Gizmos.color = Color.yellow; Gizmos.DrawWireSphere(pontoPegada.position, 0.2f); }
     }
     #endregion
 }
