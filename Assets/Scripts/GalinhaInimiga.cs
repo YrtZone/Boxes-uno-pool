@@ -3,7 +3,7 @@ using System.Collections;
 
 public class GalinhaInimiga : MonoBehaviour
 {
-    // Enum com os novos estados de comportamento
+    
     private enum EstadoIA
     {
         PatrulhandoONinho,         // Comportamento padrão: patrulha aleatória ao redor do ninho.
@@ -41,7 +41,7 @@ public class GalinhaInimiga : MonoBehaviour
     private EstadoIA estadoAtual;
     private Rigidbody2D rb;
 
-    private Vector2 ninhoPosicao; // Posição original do ovo/ninho
+    private Vector2 ninhoPosicao; 
     private Vector2 ultimaPosicaoVistaDoJogador;
     private float temporizadorDeBusca;
 
@@ -73,7 +73,7 @@ public class GalinhaInimiga : MonoBehaviour
             ninhoPosicao = transform.position;
         }
 
-        estadoAtual = EstadoIA.RetornandoAoNinho; // Começa querendo ir para o ninho
+        estadoAtual = EstadoIA.RetornandoAoNinho; 
     }
 
     void Update()
@@ -94,7 +94,7 @@ public class GalinhaInimiga : MonoBehaviour
         bool jogadorTemOvo = ovo != null && PlayerController.Instance.IsCarryingItem && PlayerController.Instance.CurrentItem == ovo;
         float distanciaParaJogador = Vector2.Distance(transform.position, playerTransform.position);
 
-        // --- REGRA 1: JOGADOR PEGOU O OVO (PRIORIDADE MÁXIMA) ---
+        
         if (jogadorTemOvo)
         {
             estadoAtual = EstadoIA.PerseguindoLadraoDoOvo;
@@ -109,7 +109,7 @@ public class GalinhaInimiga : MonoBehaviour
             temporizadorDeBusca = tempoDeBusca;
         }
 
-        // --- DECISÕES QUANDO O OVO ESTÁ SEGURO ---
+        
         switch (estadoAtual)
         {
             case EstadoIA.PatrulhandoONinho:
@@ -210,16 +210,13 @@ public class GalinhaInimiga : MonoBehaviour
         animator.SetBool("EstaSeMovendo", estaSeMovendo);
     }
 
-    // =========================================================================
-    // ======> A ÚNICA MUDANÇA ESTÁ AQUI <======
-    // O método OnCollisionEnter2D foi substituído pelo método OnTriggerStay2D
-    // =========================================================================
+    
     private void OnTriggerStay2D(Collider2D other)
     {
         // Verifica se o objeto que entrou na área é o "Player" e se a galinha pode atacar
         if (podeAtacar && other.gameObject.CompareTag("Player"))
         {
-            // Tenta pegar o componente PlayerController para verificar se ele está vivo e para causar dano
+            // Tenta pegar o  Player para verificar se ele está vivo e para causar dano
             PlayerController player = other.gameObject.GetComponent<PlayerController>();
 
             // Causa dano apenas se o jogador foi encontrado e está vivo

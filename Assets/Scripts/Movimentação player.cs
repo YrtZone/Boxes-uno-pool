@@ -4,9 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.Events;
 
-// =====================================================
-// PLAYER CONTROLLER (VERSÃO FINAL CORRIGIDA)
-// =====================================================
+
 [RequireComponent(typeof(SpriteRenderer))]
 [RequireComponent(typeof(Rigidbody2D))]
 [RequireComponent(typeof(Animator))]
@@ -19,16 +17,15 @@ public class PlayerController : MonoBehaviour
     #region Configurações de Movimento
     [Header("Movimento")]
     [SerializeField] private float baseSpeed = 3f;
-    [SerializeField] private float runMultiplier = 1.67f;
-    [SerializeField] private float acceleration = 10f;
-    [SerializeField] private float deceleration = 10f;
+    [SerializeField] private float acceleration = 5f;
+    [SerializeField] private float deceleration = 5f;
     #endregion
 
     #region Vida e Renascimento
     [Header("Vida e Renascimento")]
     [SerializeField] private int vidaMaxima = 6;
-    [SerializeField] private Transform pontoDeRespawn; // Arraste o objeto que marca o local de renascimento aqui
-    [SerializeField] private float tempoParaRenascer = 2f; // Tempo que fica 'morto' antes de renascer
+    [SerializeField] private Transform pontoDeRespawn;
+    [SerializeField] private float tempoParaRenascer = 2f;
     private int vidaAtual;
     private bool invulneravel = false;
     [SerializeField] private float tempoInvulneravel = 1f;
@@ -40,8 +37,7 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private Sprite halfHeartSprite;
     [SerializeField] private Sprite emptyHeartSprite;
     [SerializeField] private List<Image> heartImages;
-    [SerializeField] private GameObject damageTextPrefab;
-    [SerializeField] private Transform damageTextSpawnPoint;
+    
     #endregion
 
     #region Sistema de Itens / Ovos
@@ -57,12 +53,8 @@ public class PlayerController : MonoBehaviour
 
     private ItemPickup itemAtual = null;
     private bool estaCarregandoItem = false;
-    private float velocidadeModificador = 1f;
 
-    // ======> ALTERAÇÕES FEITAS AQUI PARA CORRIGIR O ERRO <======
-    // Permite que outros scripts (como a Galinha) leiam qual item o jogador está carregando
     public ItemPickup CurrentItem => itemAtual;
-    // Permite que outros scripts verifiquem se o jogador está carregando um item
     public bool IsCarryingItem => estaCarregandoItem;
     #endregion
 
@@ -73,7 +65,6 @@ public class PlayerController : MonoBehaviour
     private AudioSource audioSource;
     private Vector2 inputMovimento;
     private Vector2 velocidadeAtual;
-    private bool estaCorrendo;
     public bool EstaVivo { get; private set; } = true;
     #endregion
 
@@ -128,18 +119,17 @@ public class PlayerController : MonoBehaviour
     #endregion
 
     #region Movimento
-    private void LerInput() { inputMovimento.x = Input.GetAxisRaw("Horizontal"); inputMovimento.y = Input.GetAxisRaw("Vertical"); inputMovimento.Normalize(); estaCorrendo = Input.GetKey(KeyCode.LeftShift); }
-    private void ProcessarInputMovimento() { float velocidadeAlvo = baseSpeed * (estaCorrendo ? runMultiplier : 1f) * velocidadeModificador; Vector2 velocidadeDesejada = inputMovimento * velocidadeAlvo; float suavizar = inputMovimento.magnitude > 0.01f ? acceleration : deceleration; velocidadeAtual = Vector2.Lerp(velocidadeAtual, velocidadeDesejada, suavizar * Time.deltaTime); }
+    private void LerInput() { inputMovimento.x = Input.GetAxisRaw("Horizontal"); inputMovimento.y = Input.GetAxisRaw("Vertical"); inputMovimento.Normalize(); }
+    private void ProcessarInputMovimento() { float velocidadeAlvo = baseSpeed; Vector2 velocidadeDesejada = inputMovimento * velocidadeAlvo; float suavizar = inputMovimento.magnitude > 0.01f ? acceleration : deceleration; velocidadeAtual = Vector2.Lerp(velocidadeAtual, velocidadeDesejada, suavizar * Time.deltaTime); }
     private void MoverPlayer() { rb.MovePosition(rb.position + velocidadeAtual * Time.fixedDeltaTime); }
-    private void AtualizarAnimacoes() { if (!anim) return; anim.SetFloat("Horizontal", inputMovimento.x); anim.SetFloat("Vertical", inputMovimento.y); anim.SetFloat("Speed", velocidadeAtual.magnitude); anim.SetBool("CarregandoItem", estaCarregandoItem); anim.SetBool("EstaCorrendo", estaCorrendo); }
+    private void AtualizarAnimacoes() { if (!anim) return; anim.SetFloat("Horizontal", inputMovimento.x); anim.SetFloat("Vertical", inputMovimento.y); anim.SetFloat("Speed", velocidadeAtual.magnitude); anim.SetBool("CarregandoItem", estaCarregandoItem); }
     #endregion
 
     #region Sistema de Itens e Ovos
     private void ProcessarInputItem() { if (Input.GetKeyDown(teclaPegarSoltar)) { if (estaCarregandoItem) SoltarItem(); else TentarPegarItem(); } }
     private void TentarPegarItem() { Collider2D[] colliders = Physics2D.OverlapCircleAll(transform.position, distanciaMaximaPegar, layerItens); float menorDistancia = float.MaxValue; ItemPickup itemMaisProximo = null; foreach (var col in colliders) { if (col.CompareTag(tagDosItens)) { float dist = Vector2.Distance(transform.position, col.transform.position); if (dist < menorDistancia) { menorDistancia = dist; itemMaisProximo = col.GetComponent<ItemPickup>(); } } } if (itemMaisProximo != null) PegarItem(itemMaisProximo); }
-    private void PegarItem(ItemPickup item) { if (item == null) return; itemAtual = item; estaCarregandoItem = true; velocidadeModificador = item.GetModificadorVelocidade(); item.SerPego(pontoPegada); }
-    private void SoltarItem() { if (itemAtual == null) return; itemAtual.Soltar(); Vector2 direcao = (inputMovimento.magnitude > 0.01f ? inputMovimento : Vector2.right).normalized; Rigidbody2D rbItem = itemAtual.GetComponent<Rigidbody2D>(); if (rbItem != null) { rbItem.AddForce(direcao * forcaSoltar, ForceMode2D.Impulse); } itemAtual = null; estaCarregandoItem = false; velocidadeModificador = 1f; }
-    // A função IsCarryingItem() foi removida e substituída pela propriedade pública acima
+    private void PegarItem(ItemPickup item) { if (item == null) return; itemAtual = item; estaCarregandoItem = true; item.SerPego(pontoPegada); }
+    private void SoltarItem() { if (itemAtual == null) return; itemAtual.Soltar(); Vector2 direcao = (inputMovimento.magnitude > 0.01f ? inputMovimento : Vector2.right).normalized; Rigidbody2D rbItem = itemAtual.GetComponent<Rigidbody2D>(); if (rbItem != null) { rbItem.AddForce(direcao * forcaSoltar, ForceMode2D.Impulse); } itemAtual = null; estaCarregandoItem = false; }
     #endregion
 
     #region Vida e Renascimento
@@ -149,6 +139,9 @@ public class PlayerController : MonoBehaviour
         vidaAtual = Mathf.Max(0, vidaAtual - dano);
         AtualizarUIVida();
         OnVidaMudou?.Invoke((float)vidaAtual / vidaMaxima);
+
+        
+
         if (vidaAtual <= 0) Morrer();
         else StartCoroutine(PeriodoInvulneravel());
     }
@@ -170,7 +163,7 @@ public class PlayerController : MonoBehaviour
     {
         yield return new WaitForSeconds(tempoParaRenascer);
         if (pontoDeRespawn != null) { transform.position = pontoDeRespawn.position; }
-        else { }
+        else { Debug.LogWarning("Ponto de Respawn não definido!"); }
         Reviver();
     }
 
@@ -195,16 +188,7 @@ public class PlayerController : MonoBehaviour
         }
     }
 
-    private void ShowDamageText(int damage)
-    {
-        if (damageTextPrefab != null && damageTextSpawnPoint != null)
-        {
-            GameObject damageTextInstance = Instantiate(damageTextPrefab, damageTextSpawnPoint.position, Quaternion.identity, damageTextSpawnPoint);
-            var textComponent = damageTextInstance.GetComponentInChildren<TMPro.TextMeshProUGUI>();
-            if (textComponent != null) { textComponent.text = damage.ToString(); }
-            Destroy(damageTextInstance, 1f);
-        }
-    }
+    
     #endregion
 
     #region Gizmos
