@@ -1,41 +1,73 @@
-# Boxes uno pool game – Aventura na Fazenda  
+<div align="center">
 
-##  Sobre o Jogo
-Um fazendeiro precisa de ajuda para coletar 10 ovos de sua fazenda, mas não é uma tarefa tão simples...  
-Ele chama um garoto para realizar a missão, porém os ovos estão protegidos por galinhas agressivas que não permitirão que ele os pegue facilmente.  
+# 🐔 Boxes Uno Pool – Aventura na Fazenda
 
-O jogo segue o estilo top-down, com uma jogabilidade simples e divertida, onde o jogador deve explorar a fazenda, entrar e sair da casa, coletar ovos e lidar com os desafios das galinhas que guardam seus ninhos.  
+**Jogo 2D top-down de coleta e desafio, feito em Unity e C#**
+
+![Unity](https://img.shields.io/badge/Unity_2022.3-000000?style=for-the-badge&logo=unity&logoColor=white)
+![C#](https://img.shields.io/badge/C%23-239120?style=for-the-badge&logo=c-sharp&logoColor=white)
+![Status](https://img.shields.io/badge/status-protótipo-blue?style=for-the-badge)
+
+</div>
+
+---
+
+## 📖 Sobre o Jogo
+
+Um fazendeiro precisa de ajuda para coletar **10 ovos** na fazenda, mas a tarefa não é tão simples...
+Ele chama um garoto para a missão, só que os ovos são protegidos por **galinhas agressivas** que não deixam ninguém pegá-los facilmente.
+
+O jogo é top-down, com jogabilidade simples e divertida: o jogador explora a fazenda, entra e sai da casa, coleta ovos e enfrenta as galinhas que guardam os ninhos.
 
 ## 🎮 Jogabilidade
-- Controle intuitivo e direto.  
-- Movimentação livre pela fazenda em visão de cima.  
-- Possibilidade de entrar e sair da casa do fazendeiro.  
-- Sistema de coleta de ovos.  
-- Opção de pegar objetos e jogar fora aquilo que não precisa.  
 
-## O Desafio
-As galinhas não são apenas figurantes — elas são as verdadeiras guardiãs dos ovos.  
-O jogador precisa planejar seus movimentos, evitar os ataques das galinhas e ser ágil para conseguir coletar todos os 10 ovos espalhados pela fazenda.  
+- Controles simples e diretos
+- Movimentação livre pela fazenda, vista de cima
+- Dá para entrar e sair da casa do fazendeiro
+- Sistema de coleta de ovos
+- Pegar objetos e descartar o que não precisa
 
----
+## ⚔️ O Desafio
 
-## Objetivo
-- Coletar os 10 ovos.  
-- Sobreviver ao desafio das galinhas.  
-- Cumprir a tarefa do fazendeiro.  
+As galinhas não estão ali só de enfeite: são elas que guardam os ovos.
+O jogador precisa planejar os movimentos, desviar dos ataques e ser rápido para coletar os 10 ovos espalhados pela fazenda.
 
----
+## 🎯 Objetivo
 
-## Futuras Ideias
-(Algumas ideias que podem ou não ser adicionadas futuramente)  
-- Sistema de fases ou níveis.  
-- Dificuldade progressiva com galinhas mais rápidas.  
-- Itens especiais para ajudar na coleta.  
-- Sistema de pontuação e ranking.  
+- Coletar os 10 ovos
+- Sobreviver às galinhas
+- Cumprir a tarefa do fazendeiro
 
 ---
 
-##  Créditos
-Desenvolvido por: [Denilson]  
-História, conceito e programação originais.  
- chefe oq acha desse Readme??
+## 🛠️ Tecnologias
+
+- **Engine:** Unity 2022.3 LTS
+- **Linguagem:** C#
+- **Scripts principais:** `GalinhaInimiga`, `ItemPickup`, `GameManager`, `CameraSeguePlayer`, `LocalDaVitoria`
+
+## ▶️ Como Rodar
+
+1. Clone o repositório:
+   ```bash
+   git clone https://github.com/YrtZone/Boxes-uno-pool.git
+   ```
+2. Abra a pasta pelo **Unity Hub** (Unity 2022.3).
+3. Abra `Assets/Scenes/Boxes.unity` e aperte **Play**.
+
+---
+
+## 📌 Ideias Futuras
+
+*Ideias que podem ou não entrar no jogo:*
+- Sistema de fases ou níveis
+- Dificuldade progressiva, com galinhas mais rápidas
+- Itens especiais para ajudar na coleta
+- Pontuação e ranking
+
+---
+
+## 👨‍💻 Créditos
+
+Desenvolvido por **Denilson Araujo**: [@YrtZone](https://github.com/YrtZone)
+História, conceito e programação originais.
